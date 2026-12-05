@@ -39,23 +39,31 @@ jobs:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
-      - name: Set Dockerfile Path
-        id: dockerfile
+      - name: Set Build Variables
+        id: vars
         shell: bash
         run: |
-          if [ "${{ matrix.service }}" = "cartservice" ]; then
-            echo "path=src/cartservice/src/Dockerfile" >> $GITHUB_OUTPUT
-          else
-            echo "path=src/${{ matrix.service }}/Dockerfile" >> $GITHUB_OUTPUT
-          fi
+          case "${{ matrix.service }}" in
+
+            cartservice)
+              echo "dockerfile=src/cartservice/src/Dockerfile" >> $GITHUB_OUTPUT
+              echo "context=src/cartservice/src" >> $GITHUB_OUTPUT
+              ;;
+
+            *)
+              echo "dockerfile=src/${{ matrix.service }}/Dockerfile" >> $GITHUB_OUTPUT
+              echo "context=src/${{ matrix.service }}" >> $GITHUB_OUTPUT
+              ;;
+
+          esac
 
       - name: Build Docker Image
         run: |
           docker build \
-            -f ${{ steps.dockerfile.outputs.path }} \
-            -t ${{ secrets.DOCKER_USERNAME }}/${{ matrix.service }}:latest \
-            .
+            -f "${{ steps.vars.outputs.dockerfile }}" \
+            -t "${{ secrets.DOCKER_USERNAME }}/${{ matrix.service }}:latest" \
+            "${{ steps.vars.outputs.context }}"
 
       - name: Push Docker Image
         run: |
-          docker push ${{ secrets.DOCKER_USERNAME }}/${{ matrix.service }}:latest
+          docker push "${{ secrets.DOCKER_USERNAME }}/${{ matrix.service }}:latest"
